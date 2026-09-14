@@ -1,0 +1,12 @@
+.tools/
+.migration-*/
+**/bin/
+**/obj/
+BassRelay/artifacts/
+.research/
+output/
+tools/
+**/Data/
+*.user
+*.suo
+.vs/
