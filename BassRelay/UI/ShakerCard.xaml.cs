@@ -170,6 +170,17 @@ public partial class ShakerCard : UserControl
         _changed();
     }
 
+    /// <summary>Update the gain slider from a remote/API change without re-entering SaveGain.</summary>
+    public void SetGainFromRemote(double gain)
+    {
+        gain = Math.Max(0, Math.Min(1, gain));
+        Settings.Gain = gain;
+        _updating = true;
+        GainSlider.Value = Math.Round(gain * 100);
+        GainValueLabel.Text = $"{Math.Round(GainSlider.Value):0} %";
+        _updating = false;
+    }
+
     private void NumericLostFocus(object sender, KeyboardFocusChangedEventArgs e) => SaveNumbers();
 
     private void FrequencyTextInput(object sender, TextCompositionEventArgs e)

@@ -10,6 +10,8 @@ public sealed class AppSettings
     // Keep the serialized name so an explicitly disabled option survives upgrades.
     public bool PrioritizeExternalAudio { get; set; } = true;
     public int SimHubPort { get; set; } = 8888;
+    /// <summary>Localhost HTTP control API port (127.0.0.1 only). Set 0 to disable.</summary>
+    public int ControlApiPort { get; set; } = 18989;
     public bool IsPaused { get; set; }
     public string Language { get; set; } = "system";
     public List<ShakerSettings> Shakers { get; set; } = [new()];

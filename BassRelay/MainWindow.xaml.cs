@@ -118,11 +118,46 @@ public partial class MainWindow : Window
     public void TogglePause()
     {
         if (!_ready) return;
-        _settings.IsPaused = !_settings.IsPaused;
+        SetPaused(!_settings.IsPaused);
+    }
+
+    public bool IsManuallyPaused => _settings.IsPaused;
+
+    public double GetAverageGain()
+    {
+        if (_settings.Shakers.Count == 0) return 0;
+        return _settings.Shakers.Average(s => s.Gain);
+    }
+
+    public void SetPaused(bool paused)
+    {
+        if (!_ready) return;
+        if (_settings.IsPaused == paused)
+        {
+            UpdatePauseButton();
+            return;
+        }
+        _settings.IsPaused = paused;
         UpdatePauseButton();
         _audio.Configure(_settings.Shakers, _settings.PrioritizeExternalAudio, _settings.IsPaused);
         _saveSettings();
         PauseStateChanged?.Invoke();
+    }
+
+    public void SetAllGains(double gain)
+    {
+        if (!_ready) return;
+        gain = Math.Max(0, Math.Min(1, gain));
+        foreach (var card in _cards)
+            card.SetGainFromRemote(gain);
+        _audio.Configure(_settings.Shakers.Select(s => s.Copy()).ToArray(), _settings.PrioritizeExternalAudio, _settings.IsPaused);
+        _saveSettings();
+    }
+
+    public void AdjustAllGains(double delta)
+    {
+        if (!_ready) return;
+        SetAllGains(GetAverageGain() + delta);
     }
 
     private void UpdatePauseButton()

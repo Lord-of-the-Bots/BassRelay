@@ -9,6 +9,7 @@ public static class SettingsNormalizer
     {
         if (settings is null) throw new ArgumentNullException(nameof(settings));
         if (settings.SimHubPort is < 1 or > 65535) settings.SimHubPort = 8888;
+        if (settings.ControlApiPort is < 0 or > 65535) settings.ControlApiPort = 18989;
         settings.Shakers ??= new List<ShakerSettings>();
         settings.Shakers.RemoveAll(s => s is null);
         var ids = new HashSet<Guid>();
