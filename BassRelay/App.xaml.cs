@@ -55,7 +55,7 @@ public partial class App : Application
             _settings = _store.Load();
             Localization.Apply(_settings.Language);
             _audio = new AudioEngine(new SimHubGameMonitor(port: _settings.SimHubPort), Localization.Text, AppLog.Write);
-            var window = new MainWindow(_settings, _audio, SaveSettings);
+            var window = new MainWindow(_settings, _audio, SaveSettings, RestartControlApi);
             MainWindow = window;
             window.ExitRequested += ExitApplication;
             window.PauseStateChanged += UpdateTrayPause;
@@ -80,11 +80,19 @@ public partial class App : Application
         }
     }
 
+    private void RestartControlApi()
+    {
+        if (MainWindow is not MainWindow window) return;
+        _controlApi?.Dispose();
+        _controlApi = null;
+        StartControlApi(window);
+    }
+
     private void StartControlApi(MainWindow window)
     {
-        if (_settings.ControlApiPort <= 0)
+        if (!_settings.ControlApiEnabled)
         {
-            AppLog.Write("Control API disabled (ControlApiPort <= 0)");
+            AppLog.Write("Control API disabled in settings");
             return;
         }
 
@@ -129,6 +137,8 @@ public partial class App : Application
             Paused = window.IsManuallyPaused,
             Gain = gain,
             Percent = (int)Math.Round(gain * 100),
+            MaxGain = window.MaxGain,
+            MaxPercent = window.MaxGainPercent,
             Port = _controlApi?.Port ?? _settings.ControlApiPort,
             Version = typeof(App).Assembly.GetName().Version?.ToString(3) ?? "1.6.0",
             Shakers = _settings.Shakers.Select(s => new ControlApiShakerStatus

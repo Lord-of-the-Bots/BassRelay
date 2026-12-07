@@ -5,11 +5,20 @@ namespace BassRelay.Models;
 
 public static class SettingsNormalizer
 {
+    public const int DefaultMaxGainPercent = 100;
+    public const int AbsoluteMaxGainPercent = 400;
+    public const int DefaultControlApiPort = 18989;
+
     public static void Normalize(AppSettings settings)
     {
         if (settings is null) throw new ArgumentNullException(nameof(settings));
         if (settings.SimHubPort is < 1 or > 65535) settings.SimHubPort = 8888;
-        if (settings.ControlApiPort is < 0 or > 65535) settings.ControlApiPort = 18989;
+        if (settings.ControlApiPort is < 1 or > 65535)
+            settings.ControlApiPort = DefaultControlApiPort;
+        if (settings.MaxGainPercent is < DefaultMaxGainPercent or > AbsoluteMaxGainPercent)
+            settings.MaxGainPercent = DefaultMaxGainPercent;
+
+        double maxGain = settings.MaxGain;
         settings.Shakers ??= new List<ShakerSettings>();
         settings.Shakers.RemoveAll(s => s is null);
         var ids = new HashSet<Guid>();
@@ -27,7 +36,7 @@ public static class SettingsNormalizer
             }
             if (!shaker.Enabled) { shaker.Gain = 0; shaker.Enabled = true; }
             shaker.Gain = double.IsNaN(shaker.Gain) || double.IsInfinity(shaker.Gain)
-                ? 1 : Math.Max(0, Math.Min(1, shaker.Gain));
+                ? 1 : Math.Max(0, Math.Min(maxGain, shaker.Gain));
             if (string.IsNullOrWhiteSpace(shaker.DeviceId)) shaker.DeviceId = null;
             shaker.ChannelMappings ??= new List<ChannelMappingSettings>();
             var speakers = new HashSet<int>();

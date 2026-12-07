@@ -197,7 +197,7 @@ public sealed class ControlApiServer : IDisposable
                     "POST /v1/pause",
                     "POST /v1/resume",
                     "POST /v1/toggle",
-                    "POST /v1/gain {\"gain\":0.0-1.0}",
+                    "POST /v1/gain {\"gain\":0.0-maxGain}",
                     "POST /v1/gain/adjust {\"delta\":+/-0.1}",
                 },
             }).ConfigureAwait(false);
@@ -269,6 +269,8 @@ public sealed class ControlApiStatus
     public bool Paused { get; init; }
     public double Gain { get; init; }
     public int Percent { get; init; }
+    public double MaxGain { get; init; } = 1;
+    public int MaxPercent { get; init; } = 100;
     public int Port { get; init; }
     public string Version { get; init; } = "1.6.0";
     public IReadOnlyList<ControlApiShakerStatus>? Shakers { get; init; }

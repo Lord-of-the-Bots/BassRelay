@@ -17,6 +17,7 @@ public partial class MainWindow : Window
     private readonly AppSettings _settings;
     private readonly IAudioEngine _audio;
     private readonly Action _saveSettings;
+    private readonly Action? _controlApiSettingsChanged;
     private readonly List<ShakerCard> _cards = [];
     private AudioEngineSnapshot _snapshot;
     private bool _ready;
@@ -25,11 +26,12 @@ public partial class MainWindow : Window
     public event Action? ExitRequested;
     public event Action? PauseStateChanged;
 
-    public MainWindow(AppSettings settings, IAudioEngine audio, Action saveSettings)
+    public MainWindow(AppSettings settings, IAudioEngine audio, Action saveSettings, Action? controlApiSettingsChanged = null)
     {
         _settings = settings;
         _audio = audio;
         _saveSettings = saveSettings;
+        _controlApiSettingsChanged = controlApiSettingsChanged;
         _snapshot = audio.Snapshot;
         InitializeComponent();
         ShakerScroll.MaxHeight = Math.Max(120, SystemParameters.WorkArea.Height - 190);
@@ -55,7 +57,7 @@ public partial class MainWindow : Window
 
     private void AddCard(ShakerSettings shaker)
     {
-        var card = new ShakerCard(shaker, RoutesChanged, RemoveCard);
+        var card = new ShakerCard(shaker, RoutesChanged, RemoveCard, _settings.MaxGainPercent);
         _cards.Add(card);
         ShakerCards.Children.Add(card);
         card.ApplySnapshot(_snapshot);
@@ -144,10 +146,14 @@ public partial class MainWindow : Window
         PauseStateChanged?.Invoke();
     }
 
+    public double MaxGain => _settings.MaxGain;
+
+    public int MaxGainPercent => _settings.MaxGainPercent;
+
     public void SetAllGains(double gain)
     {
         if (!_ready) return;
-        gain = Math.Max(0, Math.Min(1, gain));
+        gain = Math.Max(0, Math.Min(_settings.MaxGain, gain));
         foreach (var card in _cards)
             card.SetGainFromRemote(gain);
         _audio.Configure(_settings.Shakers.Select(s => s.Copy()).ToArray(), _settings.PrioritizeExternalAudio, _settings.IsPaused);
@@ -158,6 +164,20 @@ public partial class MainWindow : Window
     {
         if (!_ready) return;
         SetAllGains(GetAverageGain() + delta);
+    }
+
+    private void OpenControlSettingsClicked(object sender, RoutedEventArgs e)
+    {
+        if (!_ready) return;
+        var dialog = new ControlSettingsWindow(_settings) { Owner = this };
+        if (dialog.ShowDialog() != true || !dialog.Applied) return;
+
+        SettingsNormalizer.Normalize(_settings);
+        foreach (var card in _cards)
+            card.ApplyMaxGainPercent(_settings.MaxGainPercent);
+        _audio.Configure(_settings.Shakers.Select(s => s.Copy()).ToArray(), _settings.PrioritizeExternalAudio, _settings.IsPaused);
+        _saveSettings();
+        _controlApiSettingsChanged?.Invoke();
     }
 
     private void UpdatePauseButton()

@@ -24,13 +24,14 @@ public partial class ShakerCard : UserControl
     private bool _updating;
     private bool _removing;
     private int _number = 1;
+    private int _maxGainPercent = SettingsNormalizer.DefaultMaxGainPercent;
     private AudioEngineSnapshot? _snapshot;
     private ChannelMapperWindow? _mapper;
     private static readonly Brush Invalid = new SolidColorBrush(Color.FromRgb(182, 51, 51));
 
     public ShakerSettings Settings { get; }
 
-    public ShakerCard(ShakerSettings settings, Action changed, Action<ShakerCard> remove, DataTemplate? deviceTemplate = null)
+    public ShakerCard(ShakerSettings settings, Action changed, Action<ShakerCard> remove, int maxGainPercent = SettingsNormalizer.DefaultMaxGainPercent, DataTemplate? deviceTemplate = null)
     {
         Settings = settings;
         _changed = changed;
@@ -45,10 +46,34 @@ public partial class ShakerCard : UserControl
         }
         SetNumber(1);
         ShowSavedNumbers();
-        GainSlider.Value = Math.Max(0, Math.Min(100, settings.Gain * 100));
+        ApplyMaxGainPercent(maxGainPercent, clampCurrent: false);
+        GainSlider.Value = Math.Max(0, Math.Min(_maxGainPercent, settings.Gain * 100));
         GainValueLabel.Text = $"{Math.Round(GainSlider.Value):0} %";
         UpdateMapperControls();
         _updating = false;
+    }
+
+    public void ApplyMaxGainPercent(int maxGainPercent, bool clampCurrent = true)
+    {
+        _maxGainPercent = Math.Max(
+            SettingsNormalizer.DefaultMaxGainPercent,
+            Math.Min(SettingsNormalizer.AbsoluteMaxGainPercent, maxGainPercent));
+        GainSlider.Maximum = _maxGainPercent;
+        if (!clampCurrent) return;
+        if (GainSlider.Value > _maxGainPercent)
+        {
+            _updating = true;
+            GainSlider.Value = _maxGainPercent;
+            GainValueLabel.Text = $"{Math.Round(GainSlider.Value):0} %";
+            _updating = false;
+            Settings.Gain = _maxGainPercent / 100.0;
+            _changed();
+        }
+        else if (Settings.Gain * 100 > _maxGainPercent)
+        {
+            Settings.Gain = _maxGainPercent / 100.0;
+            _changed();
+        }
     }
 
     public void SetNumber(int number)
@@ -173,7 +198,8 @@ public partial class ShakerCard : UserControl
     /// <summary>Update the gain slider from a remote/API change without re-entering SaveGain.</summary>
     public void SetGainFromRemote(double gain)
     {
-        gain = Math.Max(0, Math.Min(1, gain));
+        double maxGain = _maxGainPercent / 100.0;
+        gain = Math.Max(0, Math.Min(maxGain, gain));
         Settings.Gain = gain;
         _updating = true;
         GainSlider.Value = Math.Round(gain * 100);

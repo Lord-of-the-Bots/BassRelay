@@ -80,15 +80,23 @@ For the standalone app, if SimHub is unavailable at startup, normal audio contin
 
 ## Local control API (standalone 1.6+)
 
-The standalone app exposes a **localhost-only** HTTP API so tools such as Stream Deck bridges can pause, resume, and change vibration strength **without restarting** Bass Relay. It binds to `127.0.0.1` only (default port **18989**) and rejects non-loopback clients. Set `ControlApiPort` to `0` in `Data/settings.json` to disable it, or change the port there if needed.
+The standalone app exposes a **localhost-only** HTTP API so tools such as Stream Deck bridges can pause, resume, and change vibration strength **without restarting** Bass Relay. It binds to `127.0.0.1` only (default port **18989**) and rejects non-loopback clients.
+
+Configure it in **Settings → Local API & strength…**, or in `Data/settings.json`:
+
+| Setting | Default | Notes |
+| --- | --- | --- |
+| `ControlApiEnabled` | `true` | Turn the API on or off |
+| `ControlApiPort` | `18989` | Loopback port |
+| `MaxGainPercent` | `100` | Slider ceiling (`100`–`400`). New shakers still start at **100%** (`Gain` `1.0`) |
 
 | Method | Path | Body | Effect |
 | --- | --- | --- | --- |
-| `GET` | `/v1/status` | — | Running state, pause flag, average gain (`0`–`1`), percent |
+| `GET` | `/v1/status` | — | Running state, pause flag, average gain, percent, max gain |
 | `POST` | `/v1/pause` | — | Manual pause |
 | `POST` | `/v1/resume` | — | Manual resume |
 | `POST` | `/v1/toggle` | — | Toggle manual pause |
-| `POST` | `/v1/gain` | `{"gain":0.0-1.0}` | Set strength on every shaker |
+| `POST` | `/v1/gain` | `{"gain":0.0-max}` | Set strength on every shaker (`1.0` = 100%) |
 | `POST` | `/v1/gain/adjust` | `{"delta":+/-0.1}` | Nudge average strength |
 
 Example:
@@ -98,7 +106,7 @@ Invoke-RestMethod http://127.0.0.1:18989/v1/status
 Invoke-RestMethod http://127.0.0.1:18989/v1/gain -Method Post -ContentType 'application/json' -Body '{"gain":0.45}'
 ```
 
-Gain matches the on-screen strength slider (`1.0` = 100%). Changes apply live through the same path as the UI and are written to settings.
+Gain matches the on-screen strength slider. Changes apply live through the same path as the UI and are written to settings.
 
 ## Build
 
