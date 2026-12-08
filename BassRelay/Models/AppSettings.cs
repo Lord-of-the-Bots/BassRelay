@@ -10,9 +10,20 @@ public sealed class AppSettings
     // Keep the serialized name so an explicitly disabled option survives upgrades.
     public bool PrioritizeExternalAudio { get; set; } = true;
     public int SimHubPort { get; set; } = 8888;
+    /// <summary>Localhost HTTP control API (127.0.0.1 only).</summary>
+    public bool ControlApiEnabled { get; set; } = true;
+    /// <summary>Localhost HTTP control API port. Ignored when ControlApiEnabled is false.</summary>
+    public int ControlApiPort { get; set; } = 18989;
+    /// <summary>
+    /// Upper bound for the vibration strength slider, in percent (100–400).
+    /// Default 100 keeps the stock 0–100% range; Gain 1.0 remains 100%.
+    /// </summary>
+    public int MaxGainPercent { get; set; } = 100;
     public bool IsPaused { get; set; }
     public string Language { get; set; } = "system";
     public List<ShakerSettings> Shakers { get; set; } = [new()];
+
+    public double MaxGain => MaxGainPercent / 100.0;
 }
 
 public sealed class ShakerSettings

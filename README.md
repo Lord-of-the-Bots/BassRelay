@@ -78,6 +78,36 @@ For some games, the status becomes active only when entering the track and ends 
 
 For the standalone app, if SimHub is unavailable at startup, normal audio continues. If the connection drops during auto-pause, it holds the last active status for about five seconds before resuming. The plugin waits for SimHub's game status if it is unavailable and automatic pause is enabled. Use manual Pause when you need Bass Relay to stay silent until you resume it.
 
+## Local control API (standalone 1.6+)
+
+The standalone app exposes a **localhost-only** HTTP API so tools such as Stream Deck bridges can pause, resume, and change vibration strength **without restarting** Bass Relay. It binds to `127.0.0.1` only (default port **18989**) and rejects non-loopback clients.
+
+Configure it in **Settings → Local API & strength…**, or in `Data/settings.json`:
+
+| Setting | Default | Notes |
+| --- | --- | --- |
+| `ControlApiEnabled` | `true` | Turn the API on or off |
+| `ControlApiPort` | `18989` | Loopback port |
+| `MaxGainPercent` | `100` | Slider ceiling (`100`–`400`). New shakers still start at **100%** (`Gain` `1.0`) |
+
+| Method | Path | Body | Effect |
+| --- | --- | --- | --- |
+| `GET` | `/v1/status` | — | Running state, pause flag, average gain, percent, max gain |
+| `POST` | `/v1/pause` | — | Manual pause |
+| `POST` | `/v1/resume` | — | Manual resume |
+| `POST` | `/v1/toggle` | — | Toggle manual pause |
+| `POST` | `/v1/gain` | `{"gain":0.0-max}` | Set strength on every shaker (`1.0` = 100%) |
+| `POST` | `/v1/gain/adjust` | `{"delta":+/-0.1}` | Nudge average strength |
+
+Example:
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:18989/v1/status
+Invoke-RestMethod http://127.0.0.1:18989/v1/gain -Method Post -ContentType 'application/json' -Body '{"gain":0.45}'
+```
+
+Gain matches the on-screen strength slider. Changes apply live through the same path as the UI and are written to settings.
+
 ## Build
 
 Requires Windows and the **.NET 10 SDK**.

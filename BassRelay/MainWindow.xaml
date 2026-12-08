@@ -68,6 +68,7 @@
                         <MenuItem x:Name="StartWithWindowsBox" Header="{DynamicResource StartWithWindows}" IsCheckable="True" Click="SettingsChanged" />
                         <MenuItem x:Name="PrioritizeExternalAudioBox" Header="{DynamicResource PrioritizeExternalAudio}" IsCheckable="True" Click="SettingsChanged"
                                   ToolTip="{DynamicResource PriorityHelp}" />
+                        <MenuItem Header="{DynamicResource ControlSettings}" Click="OpenControlSettingsClicked" />
                         <MenuItem x:Name="LanguageMenu" Header="{DynamicResource Language}">
                             <MenuItem Header="{DynamicResource SystemLanguage}" Tag="system" IsCheckable="True" Click="LanguageChanged" />
                             <Separator />

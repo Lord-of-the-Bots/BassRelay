@@ -31,6 +31,7 @@ public partial class App : Application
     private IAudioEngine? _audio;
     private AppSettings _settings = new();
     private readonly SettingsStore _store = new();
+    private ControlApiServer? _controlApi;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -54,7 +55,7 @@ public partial class App : Application
             _settings = _store.Load();
             Localization.Apply(_settings.Language);
             _audio = new AudioEngine(new SimHubGameMonitor(port: _settings.SimHubPort), Localization.Text, AppLog.Write);
-            var window = new MainWindow(_settings, _audio, SaveSettings);
+            var window = new MainWindow(_settings, _audio, SaveSettings, RestartControlApi);
             MainWindow = window;
             window.ExitRequested += ExitApplication;
             window.PauseStateChanged += UpdateTrayPause;
@@ -66,6 +67,7 @@ public partial class App : Application
             };
             _audio.Configure(_settings.Shakers, _settings.PrioritizeExternalAudio, _settings.IsPaused);
             SaveSettings();
+            StartControlApi(window);
             bool hiddenStartup = e.Args.Contains("--startup", StringComparer.OrdinalIgnoreCase) && _settings.CloseToTray;
             if (!hiddenStartup) window.Show();
             if (_store.LoadWarning is not null) ShowNotification(_store.LoadWarning);
@@ -76,6 +78,77 @@ public partial class App : Application
             MessageBox.Show(ex.Message, Localization.Text("StartupError"), MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown(1);
         }
+    }
+
+    private void RestartControlApi()
+    {
+        if (MainWindow is not MainWindow window) return;
+        _controlApi?.Dispose();
+        _controlApi = null;
+        StartControlApi(window);
+    }
+
+    private void StartControlApi(MainWindow window)
+    {
+        if (!_settings.ControlApiEnabled)
+        {
+            AppLog.Write("Control API disabled in settings");
+            return;
+        }
+
+        try
+        {
+            _controlApi = new ControlApiServer(
+                _settings.ControlApiPort,
+                Dispatcher,
+                () => BuildControlStatus(window),
+                paused =>
+                {
+                    window.SetPaused(paused);
+                    return BuildControlStatus(window);
+                },
+                gain =>
+                {
+                    window.SetAllGains(gain);
+                    return BuildControlStatus(window);
+                },
+                delta =>
+                {
+                    window.AdjustAllGains(delta);
+                    return BuildControlStatus(window);
+                });
+            _controlApi.Start();
+        }
+        catch (Exception ex)
+        {
+            AppLog.Write("Control API failed to start", ex);
+            _controlApi?.Dispose();
+            _controlApi = null;
+        }
+    }
+
+    private ControlApiStatus BuildControlStatus(MainWindow window)
+    {
+        double gain = window.GetAverageGain();
+        return new ControlApiStatus
+        {
+            Ok = true,
+            Running = true,
+            Paused = window.IsManuallyPaused,
+            Gain = gain,
+            Percent = (int)Math.Round(gain * 100),
+            MaxGain = window.MaxGain,
+            MaxPercent = window.MaxGainPercent,
+            Port = _controlApi?.Port ?? _settings.ControlApiPort,
+            Version = typeof(App).Assembly.GetName().Version?.ToString(3) ?? "1.6.0",
+            Shakers = _settings.Shakers.Select(s => new ControlApiShakerStatus
+            {
+                Id = s.Id,
+                DeviceName = s.DeviceName,
+                Gain = s.Gain,
+                Enabled = s.Enabled,
+            }).ToArray(),
+        };
     }
 
     private bool AcquireSingleInstance()
@@ -216,6 +289,8 @@ public partial class App : Application
         _activationWait?.Unregister(null);
         Localization.Changed -= UpdateTrayLanguage;
         _exitWait?.Unregister(null);
+        _controlApi?.Dispose();
+        _controlApi = null;
         _audio?.Dispose();
         if (_tray is not null)
         {

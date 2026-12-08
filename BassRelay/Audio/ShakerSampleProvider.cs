@@ -40,7 +40,7 @@ public sealed class ShakerSampleProvider : ISampleProvider
         _ring = new float[Math.Max(1, checked(sampleRate * capacityMilliseconds / 1000))];
         _low = lowCutHz;
         _high = highCutHz;
-        _gain = Numeric.IsFinite(gain) ? Numeric.Clamp(gain, 0, 2) : 1;
+        _gain = Numeric.IsFinite(gain) ? Numeric.Clamp(gain, 0, 4) : 1;
     }
 
     public WaveFormat WaveFormat { get; }
@@ -112,7 +112,7 @@ public sealed class ShakerSampleProvider : ISampleProvider
             _low = lowCutHz;
             _high = highCutHz;
         }
-        _gain = Numeric.IsFinite(gain) ? Numeric.Clamp(gain, 0, 2) : 1;
+        _gain = Numeric.IsFinite(gain) ? Numeric.Clamp(gain, 0, 4) : 1;
     }
 
     public void Enqueue(float[] monoSamples) => Enqueue(monoSamples, 0, monoSamples?.Length ?? 0);
